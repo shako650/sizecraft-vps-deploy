@@ -1,0 +1,5 @@
+{
+  "name": "sizecraft-vps-auto",
+  "image": "mcr.microsoft.com/devcontainers/java:17-bookworm",
+  "postStartCommand": "bash .devcontainer/run-all.sh"
+}
