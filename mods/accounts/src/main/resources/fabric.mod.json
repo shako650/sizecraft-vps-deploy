@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "sizecraft_accounts",
+  "version": "${version}",
+  "name": "SizeCraft Accounts",
+  "description": "Embedded launcher registration, nickname protection and skins",
+  "authors": ["SizeCraft"],
+  "license": "MIT",
+  "icon": "assets/sizecraft_accounts/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.sizecraft.accounts.SizeCraftAccounts"]
+  },
+  "mixins": ["sizecraft_accounts.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

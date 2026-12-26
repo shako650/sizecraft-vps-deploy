@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.sizecraft.accounts.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["ServerGamePacketGuardMixin"],
+  "injectors": {"defaultRequire": 1}
+}
