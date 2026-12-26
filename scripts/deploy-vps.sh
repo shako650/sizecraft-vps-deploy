@@ -25,19 +25,38 @@ fi
 echo "== Existing containers (read-only) =="
 docker ps --format '{{.Names}}\t{{.Image}}\t{{.Ports}}' || true
 
-echo "== Downloading release bundles =="
+echo "== Finding files in GitHub release $TAG =="
 python3 - "$REPO" "$TAG" "$TMP_DIR" <<'PY'
-import sys, urllib.parse, urllib.request
+import json, sys, urllib.request, urllib.error
 repo, tag, out = sys.argv[1:4]
-files = [
-    "SizeCraft-Сервер-RP-1.8.5.zip",
-    "SizeCraft-Accounts-Module-Server-2.0.zip",
-]
-for i, name in enumerate(files):
-    url = f"https://github.com/{repo}/releases/download/{tag}/{urllib.parse.quote(name)}"
+api = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
+headers = {"Accept": "application/vnd.github+json", "User-Agent": "sizecraft-deploy"}
+try:
+    with urllib.request.urlopen(urllib.request.Request(api, headers=headers), timeout=30) as response:
+        release = json.load(response)
+except urllib.error.HTTPError as error:
+    if error.code == 404:
+        print(f"ERROR: Release {tag} is not published. Open GitHub Releases and click Publish release first.", file=sys.stderr)
+    else:
+        print(f"ERROR: GitHub API returned {error.code}", file=sys.stderr)
+    raise SystemExit(2)
+assets = release.get("assets", [])
+prefixes = ["SizeCraft-Сервер-RP-1.8.5", "SizeCraft-Accounts-Module-Server-2.0"]
+for i, prefix in enumerate(prefixes):
+    exact = next((a for a in assets if a["name"] == prefix + ".zip"), None)
+    asset = exact or next((a for a in assets if a["name"].startswith(prefix)), None)
+    if not asset:
+        print(f"ERROR: Asset starting with {prefix} was not found in release {tag}.", file=sys.stderr)
+        raise SystemExit(2)
+    url = asset["browser_download_url"]
     dest = f"{out}/bundle-{i}.zip"
-    print("Downloading:", url, flush=True)
-    urllib.request.urlretrieve(url, dest)
+    print("Downloading asset:", asset["name"], flush=True)
+    request = urllib.request.Request(url, headers={"User-Agent": "sizecraft-deploy"})
+    with urllib.request.urlopen(request, timeout=300) as response, open(dest, "wb") as output:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk: break
+            output.write(chunk)
 PY
 
 mkdir -p "$TMP_DIR/unpacked" "$TMP_DIR/addon"
