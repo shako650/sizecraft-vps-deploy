@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" R "," A "," C "],"key":{"R":{"item":"minecraft:redstone"},"A":{"item":"minecraft:amethyst_shard"},"C":{"item":"minecraft:copper_ingot"}},"result":{"item":"sizecraft:care_remote","count":1}}

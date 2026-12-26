@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":["GGG","GAG","GRG"],"key":{"G":{"item":"minecraft:glass"},"A":{"item":"minecraft:amethyst_shard"},"R":{"item":"minecraft:redstone"}},"result":{"item":"sizecraft:dome_projector","count":1}}

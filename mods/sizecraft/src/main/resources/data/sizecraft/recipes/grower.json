@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" G "," R "," G "],"key":{"G":{"item":"minecraft:gold_ingot"},"R":{"item":"minecraft:redstone"}},"result":{"item":"sizecraft:grower","count":1}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" G "," A "," D "],"key":{"G":{"item":"minecraft:glass"},"A":{"item":"minecraft:amethyst_shard"},"D":{"item":"minecraft:diamond"}},"result":{"item":"sizecraft:terrarium_upgrade","count":1}}
