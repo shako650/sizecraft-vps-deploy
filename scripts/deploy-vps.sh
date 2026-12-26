@@ -18,11 +18,8 @@ if ! docker compose version >/dev/null 2>&1; then
   echo "ERROR: Docker Compose v2 is required." >&2
   exit 1
 fi
-if ! command -v ss >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
-  apt-get update -qq && apt-get install -y -qq iproute2 unzip
-fi
-if ! command -v python3 >/dev/null 2>&1; then
-  apt-get update -qq && apt-get install -y -qq python3
+if ! command -v ss >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+  apt-get update -qq && apt-get install -y -qq iproute2 unzip python3
 fi
 
 echo "== Existing containers (read-only) =="
@@ -47,9 +44,16 @@ mkdir -p "$TMP_DIR/unpacked" "$TMP_DIR/addon"
 unzip -q "$TMP_DIR/bundle-0.zip" -d "$TMP_DIR/unpacked"
 unzip -q "$TMP_DIR/bundle-1.zip" -d "$TMP_DIR/addon"
 
+ACCOUNT_JAR="$(find "$TMP_DIR/addon" -name 'sizecraft-accounts-2.0.0.jar' -print -quit)"
+ACCOUNT_CONFIG="$(find "$TMP_DIR/addon" -name 'sizecraft-accounts.json' -print -quit)"
+if [ -z "$ACCOUNT_JAR" ] || [ -z "$ACCOUNT_CONFIG" ]; then
+  echo "ERROR: Required account module files were not found in the module archive." >&2
+  exit 1
+fi
+
 pick_port() {
   python3 - "$1" <<'PY'
-import socket, subprocess, sys
+import subprocess, sys
 start = int(sys.argv[1])
 out = subprocess.check_output(['ss', '-ltn'], text=True)
 used = set()
@@ -81,8 +85,8 @@ mkdir -p "$TARGET"
 mv "$TMP_DIR/unpacked/SizeCraft Сервер" "$TARGET/runtime"
 mkdir -p "$TARGET/runtime/config" "$TARGET/runtime/mods"
 rm -f "$TARGET/runtime/mods"/sizecraft-accounts-*.jar
-cp "$TMP_DIR/addon/mods/sizecraft-accounts-2.0.0.jar" "$TARGET/runtime/mods/"
-cp "$TMP_DIR/addon/config/sizecraft-accounts.json" "$TARGET/runtime/config/"
+cp "$ACCOUNT_JAR" "$TARGET/runtime/mods/"
+cp "$ACCOUNT_CONFIG" "$TARGET/runtime/config/"
 
 cat > "$TARGET/runtime/config/sizecraft-accounts.json" <<EOF
 {
@@ -94,13 +98,19 @@ cat > "$TARGET/runtime/config/sizecraft-accounts.json" <<EOF
 }
 EOF
 
-if [ -f "$TARGET/runtime/server.properties" ]; then
-  sed -i "s/^server-port=.*/server-port=$GAME_PORT/" "$TARGET/runtime/server.properties"
-  sed -i 's/^online-mode=.*/online-mode=false/' "$TARGET/runtime/server.properties"
-  sed -i 's/^enable-command-block=.*/enable-command-block=false/' "$TARGET/runtime/server.properties"
-  sed -i 's/^spawn-protection=.*/spawn-protection=0/' "$TARGET/runtime/server.properties"
-  sed -i 's/^level-name=.*/level-name=world/' "$TARGET/runtime/server.properties"
+if [ ! -f "$TARGET/runtime/server.properties" ]; then
+  cat > "$TARGET/runtime/server.properties" <<'EOF'
+level-name=world
+level-type=minecraft:normal
+generate-structures=true
+max-players=20
+difficulty=normal
+EOF
 fi
+sed -i "s/^server-port=.*/server-port=$GAME_PORT/" "$TARGET/runtime/server.properties"
+sed -i 's/^online-mode=.*/online-mode=false/' "$TARGET/runtime/server.properties"
+sed -i 's/^enable-command-block=.*/enable-command-block=false/' "$TARGET/runtime/server.properties"
+sed -i 's/^spawn-protection=.*/spawn-protection=0/' "$TARGET/runtime/server.properties"
 echo 'eula=true' > "$TARGET/runtime/eula.txt"
 
 cat > "$TARGET/docker-compose.yml" <<EOF
@@ -116,8 +126,6 @@ services:
       - $TARGET/runtime:/server
 EOF
 
-echo "$GAME_PORT" > "$TARGET/GAME_PORT"
-echo "$ACCOUNT_PORT" > "$TARGET/ACCOUNT_PORT"
 cat > "$TARGET/PORTS.txt" <<EOF
 Game server: 159.194.238.129:$GAME_PORT
 Account module: http://159.194.238.129:$ACCOUNT_PORT
